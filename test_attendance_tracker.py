@@ -13,6 +13,25 @@ class AttendanceTests(unittest.TestCase):
         with patch("builtins.input", return_value="64.405%"):
             self.assertEqual(read_target_percentage(), 64.4)
 
+    def test_invalid_targets_prompt_again(self):
+        for raw in ("NaN", "Infinity", "-Infinity", "not a number", "%"):
+            with self.subTest(raw=raw), patch("builtins.print") as message:
+                with patch("builtins.input", side_effect=[raw, "80%"]):
+                    self.assertEqual(read_target_percentage(), 80)
+                message.assert_called_once()
+                self.assertIn("valid number", message.call_args.args[0])
+
+    def test_empty_target_keeps_current_default(self):
+        with patch("builtins.input", return_value=""):
+            self.assertEqual(read_target_percentage(82.5), 82.5)
+
+    def test_recovery_ceiling_at_and_just_above_an_integer(self):
+        # After two attended classes the ratio is 9/12, exactly 75%.
+        for target, expected in ((75, 2), (75.01, 3)):
+            with self.subTest(target=target):
+                record = calculate_attendance("Math", 10, 7, target)
+                self.assertEqual(record["required_classes"], expected)
+
     def test_exact_decimal_threshold_is_safe(self):
         record = calculate_attendance("Math", 250, 161, 64.4)
         self.assertEqual(record["status"], "SAFE")

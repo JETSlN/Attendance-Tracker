@@ -81,7 +81,10 @@ def read_target_percentage(default=TARGET_PERCENTAGE):
         if raw == "":
             return default
         try:
-            value = float(round(Decimal(raw.rstrip("%").strip()), 2))
+            target = Decimal(raw.rstrip("%").strip())
+            if not target.is_finite():
+                raise InvalidOperation
+            value = float(round(target, 2))
         except InvalidOperation:
             print(paint("Error: Please enter a valid number (example: 75 or 80.5).", RED))
             continue
