@@ -1,5 +1,7 @@
 import math
 import os
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 
 
 TARGET_PERCENTAGE = 75.0   # DEFAULT target attendance percentage (must be strictly between 0 and 100)
@@ -79,8 +81,8 @@ def read_target_percentage(default=TARGET_PERCENTAGE):
         if raw == "":
             return default
         try:
-            value = round(float(raw.rstrip("%").strip()), 2)
-        except ValueError:
+            value = float(round(Decimal(raw.rstrip("%").strip()), 2))
+        except InvalidOperation:
             print(paint("Error: Please enter a valid number (example: 75 or 80.5).", RED))
             continue
         if 0 < value < 100:   # 0 and 100 would cause divide-by-zero in the maths
@@ -99,9 +101,9 @@ def graph_colour(percentage, target_percentage=TARGET_PERCENTAGE):
 
 def calculate_attendance(subject_name, conducted, attended, target_percentage=TARGET_PERCENTAGE):
     """Calculate percentage, identify shortage, generate alert, calculate recovery logic and safe margin logic"""
-    p = target_percentage   # always strictly between 0 and 100
-
-    percentage = (attended / conducted * 100.0) if conducted > 0 else 0.0
+    # Use the decimal target (e.g. 63.2) rather than its binary float approximation.
+    p = Fraction(str(target_percentage))
+    percentage = Fraction(attended * 100, conducted) if conducted > 0 else Fraction(0)
 
     required_classes = safe_skips = 0
 
@@ -123,7 +125,7 @@ def calculate_attendance(subject_name, conducted, attended, target_percentage=TA
         "subject": subject_name,
         "conducted": conducted,
         "attended": attended,
-        "percentage": round(percentage, 2),
+        "percentage": float(round(percentage, 2)),
         "status": status,
         "required_classes": required_classes,
         "safe_skips": safe_skips,
